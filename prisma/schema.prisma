@@ -1,0 +1,175 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(uuid()) @map("_id")
+  name              String
+  email             String    @unique
+  password          String
+  isVerified        Boolean   @default(false)
+  isAdmin           Boolean   @default(false)
+  verifyToken       String?
+  verifyTokenExpire DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Billboard {
+  id         String     @id @default(uuid()) @map("_id")
+  name       String
+  imageUrl   String
+  categories Category[] @relation("billboardToCategory")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Category {
+  id          String    @id @default(uuid()) @map("_id")
+  name        String
+  imageUrl    String
+  billboardId String
+  billboard   Billboard @relation("billboardToCategory", fields: billboardId, references: id, onDelete: Cascade, onUpdate: Cascade)
+
+  products Product[] @relation("CategoryToProduct")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([billboardId])
+}
+
+model Color {
+  id    String @id @default(uuid()) @map("_id")
+  name  String
+  value String
+
+  products Product[] @relation("ColorToProduct")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Size {
+  id    String @id @default(uuid()) @map("_id")
+  name  String
+  value String
+
+  products Product[] @relation("SizeToProduct")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id          String  @id @default(uuid()) @map("_id")
+  name        String
+  description String
+  discount    Int
+  price       Int
+  isFeatured  Boolean
+  isArchived  Boolean
+
+  categoryId String
+  providerId String?
+  colorId    String
+  sizeId     String
+  category   Category  @relation("CategoryToProduct", fields: categoryId, references: id, onDelete: Cascade, onUpdate: Cascade)
+  provider   Provider? @relation("ProviderToProduct", fields: providerId, references: id, onDelete: Cascade, onUpdate: Cascade)
+  color      Color     @relation("ColorToProduct", fields: colorId, references: id, onDelete: Cascade, onUpdate: Cascade)
+  size       Size      @relation("SizeToProduct", fields: sizeId, references: id, onDelete: Cascade, onUpdate: Cascade)
+
+  images     Image[]     @relation("ImageToProduct")
+  orderItems OrderItem[] @relation("ProductToOrderItem")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([providerId])
+  @@index([colorId])
+  @@index([sizeId])
+}
+
+model Provider {
+  id          String @id @default(uuid()) @map("_id")
+  name        String
+  companyName String
+  email       String
+  phone       String
+
+  products Product[] @relation("ProviderToProduct")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Image {
+  id        String  @id @default(uuid()) @map("_id")
+  url       String
+  productId String
+  product   Product @relation("ImageToProduct", fields: productId, references: id, onDelete: Cascade, onUpdate: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+}
+
+model Order {
+  id         String      @id @default(uuid()) @map("_id")
+  orderItems OrderItem[] @relation("OrderToOrderItems")
+  isPaid     Boolean
+  name       String
+  phone      String
+  address    String
+  email      String
+  paymentId  String
+  price      Int
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        String  @id @default(uuid()) @map("_id")
+  orderId   String
+  order     Order   @relation("OrderToOrderItems", fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation("ProductToOrderItem", fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  quantity  Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Inquiry {
+  id          String   @id @default(uuid()) @map("_id")
+  name        String
+  companyName String?
+  email       String   @unique
+  phone       String?
+  message     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Newsletter {
+  id        String   @id @default(uuid()) @map("_id")
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
